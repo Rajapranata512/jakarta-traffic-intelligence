@@ -13,3 +13,7 @@ logs/
 exports/
 scratch/
 temp_client_map_preview.html
+
+# Databases and Machine-specific files
+*.sqlite
+*-LAPTOP-*
