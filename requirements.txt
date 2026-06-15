@@ -1,0 +1,9 @@
+streamlit==1.48.1
+pandas==2.3.2
+numpy==2.3.2
+statsmodels==0.14.5
+plotly==6.3.0
+folium==0.20.0
+fastapi>=0.116,<1
+uvicorn>=0.35,<1
+openpyxl>=3.1,<4

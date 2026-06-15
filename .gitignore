@@ -1,0 +1,15 @@
+.env
+.env.local
+live_provider.env
+live_provider.env.local
+.venv/
+__pycache__/
+*.pyc
+logs/
+*.out.log
+*.err.log
+
+# Generated directories and files
+exports/
+scratch/
+temp_client_map_preview.html

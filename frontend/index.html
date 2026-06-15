@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jakarta Traffic Intelligence</title>
+  <meta name="description" content="Real-time traffic congestion mapping and ARIMA prediction for Jakarta road segments">
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+
+  <!-- ─── Navigation Bar ─── -->
+  <nav class="navbar" id="navbar">
+    <div class="navbar-inner">
+      <div class="navbar-left">
+        <div class="navbar-brand">
+          <svg class="navbar-logo" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+            <rect width="28" height="28" rx="6" fill="currentColor" opacity="0.12"/>
+            <path d="M8 19V12M14 19V9M20 19V14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span class="navbar-copy">
+            <span class="navbar-title">Jakarta Traffic</span>
+            <span class="navbar-subtitle">Intelligence Platform</span>
+          </span>
+        </div>
+      </div>
+      <div class="navbar-right">
+        <span class="navbar-status" id="lastUpdated">Loading…</span>
+        <button class="btn-icon" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">
+          <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="btn-primary btn-sm" id="refreshBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── Main Container ─── -->
+  <main class="main-container">
+
+    <header class="page-head">
+      <div>
+        <p class="page-kicker">Operations Console</p>
+        <h1 class="page-title">Traffic Intelligence</h1>
+        <p class="page-subtitle">Real-time congestion mapping with ARIMA-based short-term prediction for Jakarta road segments.</p>
+      </div>
+      <div class="page-meta" aria-label="Workspace capabilities">
+        <span class="meta-chip">Snapshot</span>
+        <span class="meta-chip">Live overlay</span>
+        <span class="meta-chip">ARIMA</span>
+      </div>
+    </header>
+
+    <!-- ─── Tab Navigation ─── -->
+    <div class="tab-bar" id="tabBar">
+      <button class="tab-btn active" data-tab="dashboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="tab-btn" data-tab="prediction">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Prediction
+      </button>
+      <button class="tab-btn" data-tab="analytics">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+      </button>
+      <button class="tab-btn" data-tab="ranking">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
+        Ranking
+      </button>
+    </div>
+
+    <!-- ─── Shared Controls Bar ─── -->
+    <div class="controls-bar" id="controlsBar">
+      <div class="controls-primary">
+        <div class="control-group">
+          <label class="control-label" for="road">Road Segment</label>
+          <select id="road" class="control-select"><option>Loading…</option></select>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="direction">Direction</label>
+          <select id="direction" class="control-select">
+            <option value="BOTH" selected>Both</option>
+            <option value="INBOUND">Inbound</option>
+            <option value="OUTBOUND">Outbound</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="target">Target Variable</label>
+          <select id="target" class="control-select">
+            <option value="vol_smp" selected>VOL_SMP</option>
+            <option value="vehicle_total">Vehicle Total</option>
+          </select>
+        </div>
+        <button class="btn-ghost btn-sm" id="advancedToggle">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Advanced
+        </button>
+      </div>
+      <div class="controls-advanced" id="controlsAdvanced" style="display:none;">
+        <div class="control-group">
+          <label class="control-label" for="snapshotSource">Data Source</label>
+          <select id="snapshotSource" class="control-select">
+            <option value="AUTO" selected>Auto</option>
+            <option value="LIVE">Live</option>
+            <option value="RESEARCH">Research</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="snapshotProvider">Snapshot Provider</label>
+          <select id="snapshotProvider" class="control-select">
+            <option value="" selected>Auto</option>
+            <option value="HERE">HERE</option>
+            <option value="TOMTOM">TomTom</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="snapshotAt">Snapshot Time</label>
+          <input type="datetime-local" id="snapshotAt" class="control-input" value="2025-08-04T23:00" disabled>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="liveProvider">Live Provider</label>
+          <select id="liveProvider" class="control-select">
+            <option value="OFF" selected>Off</option>
+            <option value="AUTO">Auto</option>
+            <option value="HERE">HERE</option>
+            <option value="TOMTOM">TomTom</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="historyLimit">History Limit</label>
+          <select id="historyLimit" class="control-select">
+            <option value="6">6 pts</option>
+            <option value="12" selected>12 pts</option>
+            <option value="24">24 pts</option>
+            <option value="48">48 pts</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="horizon">Forecast Horizon</label>
+          <select id="horizon" class="control-select">
+            <option value="3">3 hrs</option>
+            <option value="6" selected>6 hrs</option>
+            <option value="12">12 hrs</option>
+            <option value="24">24 hrs</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="mapView">Map View</label>
+          <select id="mapView" class="control-select">
+            <option value="FOCUS" selected>Focus</option>
+            <option value="CITY">City</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="mapIncidents">Show Incidents</label>
+          <select id="mapIncidents" class="control-select">
+            <option value="true" selected>Yes</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Error Display ─── -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ════════════════════════════════════════════════ -->
+    <!-- TAB 1: DASHBOARD                                -->
+    <!-- ════════════════════════════════════════════════ -->
+    <section class="tab-panel active" id="tab-dashboard">
+
+      <!-- KPI Summary Cards -->
+      <div class="kpi-grid" id="summaryGrid">
+        <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-70 lg"></div><div class="skeleton-line w-50"></div></div>
+        <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-70 lg"></div><div class="skeleton-line w-50"></div></div>
+        <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-70 lg"></div><div class="skeleton-line w-50"></div></div>
+        <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-70 lg"></div><div class="skeleton-line w-50"></div></div>
+      </div>
+
+      <!-- Map + Top Roads Grid -->
+      <div class="dashboard-grid">
+        <div class="card map-card">
+          <div class="card-header">
+            <h2 class="card-title">Traffic Map</h2>
+            <span class="card-meta" id="mapMeta">Loading map…</span>
+          </div>
+          <div class="map-wrapper">
+            <iframe id="roadMapFrame" class="map-frame" title="Traffic Map"></iframe>
+          </div>
+          <p class="card-footnote" id="mapNote">Interactive corridor map with status-coded road segments.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Top Congested Roads</h2>
+            <span class="card-meta" id="snapshotMeta">—</span>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr><th>Road</th><th>Status</th><th>Score</th><th>VOL</th><th>Speed</th></tr>
+              </thead>
+              <tbody id="snapshotBody">
+                <tr><td colspan="5" class="table-empty">Loading snapshot data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Road Alerts -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Road Alerts</h2>
+          <button class="btn-ghost btn-xs" id="thresholdToggle">Thresholds</button>
+        </div>
+        <div class="alerts-grid" id="roadAlerts">
+          <div class="alert-item skeleton"><div class="skeleton-line w-30"></div><div class="skeleton-line w-90"></div></div>
+        </div>
+        <!-- Threshold Settings (hidden by default) -->
+        <div class="threshold-panel" id="thresholdPanel" style="display:none;">
+          <div class="threshold-grid">
+            <div class="control-group"><label class="control-label" for="snapshotWarnScore">Warn Score</label><input type="number" id="snapshotWarnScore" class="control-input" value="40" min="0" max="100"></div>
+            <div class="control-group"><label class="control-label" for="snapshotBadScore">Bad Score</label><input type="number" id="snapshotBadScore" class="control-input" value="70" min="0" max="100"></div>
+            <div class="control-group"><label class="control-label" for="liveSpeedWarnMax">Speed Warn</label><input type="number" id="liveSpeedWarnMax" class="control-input" value="25" min="0"></div>
+            <div class="control-group"><label class="control-label" for="liveSpeedBadMax">Speed Bad</label><input type="number" id="liveSpeedBadMax" class="control-input" value="15" min="0"></div>
+            <div class="control-group"><label class="control-label" for="forecastGrowthWarnPct">Growth %</label><input type="number" id="forecastGrowthWarnPct" class="control-input" value="10" min="0"></div>
+            <div class="control-group"><label class="control-label" for="ciRatioWarn">CI Ratio</label><input type="number" id="ciRatioWarn" class="control-input" value="0.35" min="0" step="0.05"></div>
+            <div class="control-group"><label class="control-label" for="mapeWarn">MAPE Warn</label><input type="number" id="mapeWarn" class="control-input" value="20" min="0"></div>
+            <div class="control-group"><label class="control-label" for="mapeBad">MAPE Bad</label><input type="number" id="mapeBad" class="control-input" value="50" min="0"></div>
+          </div>
+          <div class="threshold-actions">
+            <button class="btn-primary btn-sm" id="applyThresholdsBtn">Apply</button>
+            <button class="btn-ghost btn-sm" id="resetThresholdsBtn">Reset</button>
+            <span class="card-meta" id="thresholdMeta"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Overlay -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Live Traffic Overlay</h2>
+        </div>
+        <div class="kpi-grid kpi-grid-sm" id="liveMetrics">
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div></div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Road</th><th>Provider</th><th>Speed</th><th>Score</th><th>Status</th></tr></thead>
+            <tbody id="liveBody"><tr><td colspan="5" class="table-empty">Live overlay is off.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live Scheduler Monitor -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Scheduler Monitor</h2>
+          <button class="btn-ghost btn-xs" id="refreshSchedulerBtn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+        </div>
+        <div class="kpi-grid kpi-grid-sm" id="schedulerMetrics">
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div></div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>ID</th><th>Fetched</th><th>Provider</th><th>Roads</th><th>Error</th></tr></thead>
+            <tbody id="schedulerSnapshotBody"><tr><td colspan="5" class="table-empty">No recent snapshots.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="log-panel">
+          <div class="card-header"><span class="card-title" style="font-size:0.8125rem;">Collector Log</span><span class="card-meta" id="schedulerLogMeta">—</span></div>
+          <pre class="log-output" id="schedulerLogTail">No log data available.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════ -->
+    <!-- TAB 2: PREDICTION                               -->
+    <!-- ════════════════════════════════════════════════ -->
+    <section class="tab-panel" id="tab-prediction">
+
+      <!-- Study Metrics -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">ARIMA Model Results</h2>
+          <span class="card-meta" id="studyMeta">—</span>
+        </div>
+        <p class="card-subtitle" id="latestActual">Loading latest actual…</p>
+        <div class="kpi-grid kpi-grid-sm" id="studyMetrics">
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+        </div>
+      </div>
+
+      <!-- Statistical Diagnostics -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Statistical Diagnostics</h2>
+        </div>
+        <div class="kpi-grid kpi-grid-sm" id="studyDiagnostics">
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+        </div>
+      </div>
+
+      <!-- Chart + Forecast Grid -->
+      <div class="prediction-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Actual vs Predicted</h2>
+            <span class="card-meta" id="holdoutMeta">holdout test 20%</span>
+          </div>
+          <div class="chart-wrapper">
+            <svg id="holdoutComparisonChart" viewBox="0 0 580 220" preserveAspectRatio="xMidYMid meet" class="chart-svg"></svg>
+          </div>
+          <p class="card-footnote" id="holdoutCaption">Loading chart data…</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Forecast Horizon</h2>
+          </div>
+          <div class="forecast-list" id="forecastList">
+            <div class="skeleton"><div class="skeleton-line w-90"></div><div class="skeleton-line w-70"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export Actions -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Export</h2>
+        </div>
+        <div class="export-actions">
+          <button class="btn-secondary btn-sm" id="downloadSnapshotCsvBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Snapshot CSV
+          </button>
+          <button class="btn-secondary btn-sm" id="downloadStudyCsvBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Study CSV
+          </button>
+          <button class="btn-secondary btn-sm" id="printAnalysisPdfBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print Report
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════ -->
+    <!-- TAB 3: ANALYTICS (EDA)                          -->
+    <!-- ════════════════════════════════════════════════ -->
+    <section class="tab-panel" id="tab-analytics">
+
+      <!-- EDA Summary -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Exploratory Data Analysis</h2>
+        </div>
+        <div class="kpi-grid kpi-grid-sm" id="edaMetrics">
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+          <div class="kpi-card skeleton"><div class="skeleton-line w-40"></div><div class="skeleton-line w-60 lg"></div><div class="skeleton-line w-50"></div></div>
+        </div>
+      </div>
+
+      <!-- Trend + Heatmap Grid -->
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Citywide Trend</h2>
+            <button class="btn-ghost btn-xs" id="downloadTrendSvgBtn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              SVG
+            </button>
+          </div>
+          <div class="chart-wrapper">
+            <svg id="edaTrendSparkline" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid meet" class="chart-svg"></svg>
+          </div>
+          <p class="card-footnote" id="edaTrendCaption">Loading trend data…</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Weekday-Hour Heatmap</h2>
+            <button class="btn-ghost btn-xs" id="downloadHeatmapPngBtn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              PNG
+            </button>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="edaHeatmap" width="460" height="200" class="chart-canvas"></canvas>
+          </div>
+          <p class="card-footnote" id="edaHeatmapCaption">Loading heatmap…</p>
+        </div>
+      </div>
+
+      <!-- Quality + Correlation + Findings -->
+      <div class="analytics-detail-grid">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Quality Metrics</h2></div>
+          <div class="table-wrapper">
+            <table class="data-table compact">
+              <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+              <tbody id="edaQualityBody"><tr><td colspan="2" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Correlation Matrix</h2></div>
+          <div class="table-wrapper">
+            <table class="data-table compact">
+              <thead><tr><th></th><th>vehicle_total</th><th>vol_smp</th><th>avg_speed</th></tr></thead>
+              <tbody id="edaCorrelationBody"><tr><td colspan="4" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Key Findings</h2></div>
+          <div class="findings-list" id="edaFindings">
+            <div class="skeleton"><div class="skeleton-line w-90"></div><div class="skeleton-line w-70"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Descriptive Statistics -->
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Descriptive Statistics</h2></div>
+        <div class="table-wrapper">
+          <table class="data-table compact">
+            <thead><tr><th>Metric</th><th>Count</th><th>Mean</th><th>Std</th><th>Min</th><th>Q25</th><th>Median</th><th>Q75</th><th>Max</th></tr></thead>
+            <tbody id="edaDescriptiveBody"><tr><td colspan="9" class="table-empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Hourly Distribution + City Trend Table -->
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Hourly Distribution (24h)</h2></div>
+          <div class="table-wrapper" style="max-height:420px;overflow-y:auto">
+            <table class="data-table compact">
+              <thead><tr><th>Hour</th><th>Median</th><th>Mean</th><th>Range</th></tr></thead>
+              <tbody id="edaHourlyBody"><tr><td colspan="4" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">City Trend (Recent)</h2></div>
+          <div class="table-wrapper">
+            <table class="data-table compact">
+              <thead><tr><th>Time</th><th>Vehicles</th><th>VOL_SMP</th><th>Speed</th></tr></thead>
+              <tbody id="edaTrendBody"><tr><td colspan="4" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════ -->
+    <!-- TAB 4: RANKING                                  -->
+    <!-- ════════════════════════════════════════════════ -->
+    <section class="tab-panel" id="tab-ranking">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Model Performance Ranking</h2>
+          <div class="card-actions">
+            <button class="btn-primary btn-sm" id="rankingBtn">Load Ranking</button>
+            <button class="btn-secondary btn-sm" id="generateRankingExportBtn">Generate Batch</button>
+          </div>
+        </div>
+        <p class="card-subtitle" id="rankingExportStatus">Click "Load Ranking" to view model comparison.</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Rank</th><th>Road</th><th>Order</th><th>RMSE</th><th>MAE</th><th>MSE</th><th>MAPE</th><th>ADF</th><th>Ljung-Box</th><th>Quality</th></tr>
+            </thead>
+            <tbody id="rankingBody">
+              <tr><td colspan="10" class="table-empty">No ranking data loaded.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="export-actions" style="margin-top:1rem;">
+          <button class="btn-secondary btn-sm" id="downloadRankingCsvBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Full CSV
+          </button>
+          <button class="btn-secondary btn-sm" id="downloadRankingTopCsvBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Top 5 CSV
+          </button>
+          <button class="btn-secondary btn-sm" id="downloadRankingSummaryBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Summary MD
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

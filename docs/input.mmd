@@ -1,0 +1,80 @@
+flowchart TD
+    Start([Start Penelitian])
+
+    %% Phase 1: Data Collection & Preparation
+    P1[Tahap 1: Pengumpulan & Persiapan Data]
+    1A[Pengumpulan Data Traffic Counting Workbook]
+    1B[Impor Data & Normalisasi Nama Ruas]
+    1C[Pemetaan Spasial: Integrasi Koordinat & Centerline]
+    1D[Pembentukan Deret Waktu per Ruas & Arah]
+
+    Start --> P1
+    P1 --> 1A
+    1A --> 1B
+    1B --> 1C
+    1C --> 1D
+
+    %% Phase 2: Preprocessing & Indexing
+    P2[Tahap 2: Pra-pemrosesan & Pembentukan Indeks]
+    2A[Exploratory Data Analysis - EDA]
+    2B[Interpolasi Missing Values pada Data Per Jam]
+    2C[Perhitungan Indeks Kemacetan: VOL_SMP & AVG_SPD]
+    2D[Pemetaan Status Lalu Lintas: Lancar, Padat, Macet]
+
+    1D --> P2
+    P2 --> 2A
+    2A --> 2B
+    2B --> 2C
+    2C --> 2D
+
+    %% Phase 3: ARIMA Modeling with Decisions
+    P3[Tahap 3: Pemodelan Deret Waktu ARIMA]
+    3A[Pembagian Data: 80% Train & 20% Test]
+    3B{Uji Stasioneritas\nADF Test < 0.05?}
+    3B_Diff[Lakukan Differencing\nd = d + 1]
+    3C[Identifikasi Orde p, q:\nACF, PACF & Grid Search]
+    3D[Pelatihan & Fitting Model ARIMA]
+
+    2D --> P3
+    P3 --> 3A
+    3A --> 3B
+    3B -- No --> 3B_Diff
+    3B_Diff --> 3B
+    3B -- Yes --> 3C
+    3C --> 3D
+
+    %% Phase 4: Evaluation with Decisions
+    P4[Tahap 4: Evaluasi & Diagnostik Model]
+    4A[Evaluasi Performa: RMSE, MAE, MSE, MAPE]
+    4B{Diagnostik Residual:\nWhite Noise?\nLjung-Box Test > 0.05?}
+    4B_Reeval[Re-evaluasi Parameter\np, d, q]
+    4C[Pemilihan Model Terbaik & Forecasting]
+
+    3D --> P4
+    P4 --> 4A
+    4A --> 4B
+    4B -- No --> 4B_Reeval
+    4B_Reeval --> 3C
+    4B -- Yes --> 4C
+
+    %% Phase 5: Implementation
+    P5[Tahap 5: Implementasi Sistem & Web Mapping]
+    5A[Pengembangan Dashboard Real-Time Web Mapping]
+    5B[Integrasi Live Snapshot Periodik & API Eksternal]
+    Finish([Selesai])
+
+    4C --> P5
+    P5 --> 5A
+    5A --> 5B
+    5B --> Finish
+
+    %% Define Styles
+    classDef startEnd fill:#2d3436,color:#fff,stroke:#333,stroke-width:2px,rx:10,ry:10;
+    classDef mainPhase fill:#0984e3,color:#fff,stroke:#333,stroke-width:2px,font-weight:bold,rx:5,ry:5;
+    classDef subStep fill:#dfe6e9,color:#2d3436,stroke:#b2bec3,stroke-width:1px,rx:5,ry:5;
+    classDef decision fill:#fdcb6e,color:#2d3436,stroke:#e1b12c,stroke-width:2px,font-weight:bold;
+
+    class Start,Finish startEnd;
+    class P1,P2,P3,P4,P5 mainPhase;
+    class 1A,1B,1C,1D,2A,2B,2C,2D,3A,3B_Diff,3C,3D,4A,4B_Reeval,4C,5A,5B subStep;
+    class 3B,4B decision;
